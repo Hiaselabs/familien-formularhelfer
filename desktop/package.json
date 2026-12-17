@@ -17,7 +17,7 @@
     "electron-builder": "26.18.1"
   },
   "build": {
-    "appId": "io.github.derschranner1.formularhelfer",
+    "appId": "io.github.hiaselabs.formularhelfer",
     "productName": "Familien-Formularhelfer",
     "copyright": "Familien-Formularhelfer",
     "directories": { "output": "dist", "buildResources": "build" },

@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Formularhelfer</string>
     <string name="title_activity_main">Formularhelfer</string>
-    <string name="package_name">io.github.derschranner1.formularhelfer</string>
-    <string name="custom_url_scheme">io.github.derschranner1.formularhelfer</string>
+    <string name="package_name">io.github.hiaselabs.formularhelfer</string>
+    <string name="custom_url_scheme">io.github.hiaselabs.formularhelfer</string>
 </resources>

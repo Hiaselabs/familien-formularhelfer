@@ -5,7 +5,7 @@ const { app, BrowserWindow, shell, session, dialog } = require('electron');
 const path = require('path');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
-app.setAppUserModelId('io.github.derschranner1.formularhelfer');
+app.setAppUserModelId('io.github.hiaselabs.formularhelfer');
 
 const ALLOWED = /^(file|blob|data|devtools|chrome-extension|chrome):/;
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//; // nur für die optionale lokale KI (Ollama)
