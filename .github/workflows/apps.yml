@@ -226,7 +226,7 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Herkunftsnachweis
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'files/Familien-Formularhelfer*'
       # fest auf einen Commit gepinnt (v2.6.2): die Action darf Release-Dateien hochladen
