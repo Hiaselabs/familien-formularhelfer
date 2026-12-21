@@ -114,7 +114,7 @@ jobs:
             echo "Erster Lauf: neuer Signaturschlüssel wird erzeugt."
             keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias formularhelfer \
               -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD \
-              -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Familien-Formularhelfer, O=DerSchranner1, C=DE"
+              -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Familien-Formularhelfer, O=Hiaselabs, C=DE"
             WT="$RUNNER_TEMP/signing"
             git init -q "$WT"
             openssl enc -aes-256-cbc -pbkdf2 -iter 1000000 -salt -in "$KS" -out "$WT/release.p12.enc" -pass env:ANDROID_KEYSTORE_PASSWORD
@@ -209,6 +209,10 @@ jobs:
     needs: [prepare, android, desktop]
     if: ${{ !cancelled() && needs.desktop.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -221,7 +225,12 @@ jobs:
           ls -la
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
+      - name: Herkunftsnachweis
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'files/Familien-Formularhelfer*'
+      # fest auf einen Commit gepinnt (v2.6.2): die Action darf Release-Dateien hochladen
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
           target_commitish: ${{ github.sha }}
@@ -237,8 +246,8 @@ jobs:
             | **Windows** | [Familien-Formularhelfer-Windows-Setup.exe](https://github.com/${{ github.repository }}/releases/download/v${{ needs.prepare.outputs.version }}/Familien-Formularhelfer-Windows-Setup.exe) | „Weitere Informationen“ → „Trotzdem ausführen“ |
             | **Mac** (Apple-Chip & Intel) | [Familien-Formularhelfer-macOS.dmg](https://github.com/${{ github.repository }}/releases/download/v${{ needs.prepare.outputs.version }}/Familien-Formularhelfer-macOS.dmg) | App in „Programme“ ziehen, Rechtsklick → „Öffnen“ |
             | **Linux** | [Familien-Formularhelfer-Linux.AppImage](https://github.com/${{ github.repository }}/releases/download/v${{ needs.prepare.outputs.version }}/Familien-Formularhelfer-Linux.AppImage) | ausführbar machen und starten |
-            | **iPhone & iPad** | [im Browser öffnen](https://derschranner1.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
+            | **iPhone & iPad** | [im Browser öffnen](https://hiaselabs.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
 
-            Ohne Installation: **[im Browser starten](https://derschranner1.github.io/familien-formularhelfer/app/)** · erst mal schauen: **[mit Beispieldaten ausprobieren](https://derschranner1.github.io/familien-formularhelfer/app/?demo)**
+            Ohne Installation: **[im Browser starten](https://hiaselabs.github.io/familien-formularhelfer/app/)** · erst mal schauen: **[mit Beispieldaten ausprobieren](https://hiaselabs.github.io/familien-formularhelfer/app/?demo)**
 
-            Alle Daten bleiben auf deinem Gerät. Die Apps sind nicht über App-Stores verteilt, deshalb warnt dein Gerät beim ersten Öffnen. Prüfsummen: `SHA256SUMS.txt`.
+            Alle Daten bleiben auf deinem Gerät. Die Apps sind nicht über App-Stores verteilt, deshalb warnt dein Gerät beim ersten Öffnen. Prüfsummen: `SHA256SUMS.txt`, Herkunft prüfen: `gh attestation verify <Datei> -R Hiaselabs/familien-formularhelfer`.

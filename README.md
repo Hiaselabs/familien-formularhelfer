@@ -7,7 +7,7 @@
 **Alle Anträge rund um Schwangerschaft und Geburt: einmal eingeben, nichts vergessen.**<br>
 Kostenlos · ohne Konto · Daten bleiben auf deinem Gerät · funktioniert offline
 
-### [🌐 Startseite](https://derschranner1.github.io/familien-formularhelfer/) · [▶ Im Browser starten](https://derschranner1.github.io/familien-formularhelfer/app/) · [🧪 Mit Beispieldaten ausprobieren](https://derschranner1.github.io/familien-formularhelfer/app/?demo)
+### [🌐 Startseite](https://hiaselabs.github.io/familien-formularhelfer/) · [▶ Im Browser starten](https://hiaselabs.github.io/familien-formularhelfer/app/) · [🧪 Mit Beispieldaten ausprobieren](https://hiaselabs.github.io/familien-formularhelfer/app/?demo)
 
 </div>
 
@@ -15,13 +15,13 @@ Kostenlos · ohne Konto · Daten bleiben auf deinem Gerät · funktioniert offli
 
 | | Download | Beim ersten Öffnen |
 |---|---|---|
-| **Android** | [**Familien-Formularhelfer.apk**](https://github.com/DerSchranner1/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer.apk) | einmalig „Aus dieser Quelle zulassen“ |
-| **Windows** | [**Familien-Formularhelfer-Windows-Setup.exe**](https://github.com/DerSchranner1/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Windows-Setup.exe) | „Weitere Informationen“ → „Trotzdem ausführen“ |
-| **Mac** (Apple-Chip & Intel) | [**Familien-Formularhelfer-macOS.dmg**](https://github.com/DerSchranner1/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-macOS.dmg) | App in „Programme“ ziehen, Rechtsklick → „Öffnen“ |
-| **Linux** | [**Familien-Formularhelfer-Linux.AppImage**](https://github.com/DerSchranner1/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Linux.AppImage) | ausführbar machen und starten |
-| **iPhone & iPad** | [im Browser öffnen](https://derschranner1.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
+| **Android** | [**Familien-Formularhelfer.apk**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer.apk) | einmalig „Aus dieser Quelle zulassen“ |
+| **Windows** | [**Familien-Formularhelfer-Windows-Setup.exe**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Windows-Setup.exe) | „Weitere Informationen“ → „Trotzdem ausführen“ |
+| **Mac** (Apple-Chip & Intel) | [**Familien-Formularhelfer-macOS.dmg**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-macOS.dmg) | App in „Programme“ ziehen, Rechtsklick → „Öffnen“ |
+| **Linux** | [**Familien-Formularhelfer-Linux.AppImage**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Linux.AppImage) | ausführbar machen und starten |
+| **iPhone & iPad** | [im Browser öffnen](https://hiaselabs.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
 
-Alle Versionen und Änderungen: [Releases](https://github.com/DerSchranner1/familien-formularhelfer/releases)
+Alle Versionen und Änderungen: [Releases](https://github.com/Hiaselabs/familien-formularhelfer/releases)
 
 <table>
   <tr>

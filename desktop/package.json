@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "private": true,
   "description": "Alle Anträge rund um Schwangerschaft und Geburt: einmal eingeben, nichts vergessen. Daten bleiben auf dem Gerät.",
-  "author": "DerSchranner1",
-  "homepage": "https://derschranner1.github.io/familien-formularhelfer/",
+  "author": "Hiaselabs",
+  "homepage": "https://hiaselabs.github.io/familien-formularhelfer/",
   "main": "main.js",
   "scripts": {
     "copy-app": "node -e \"const fs=require('fs');fs.rmSync('app',{recursive:true,force:true});fs.cpSync('../docs/app','app',{recursive:true});fs.rmSync('app/sw.js',{force:true});fs.mkdirSync('build',{recursive:true});fs.copyFileSync('../public/icons/icon-512.png','build/icon.png')\"",
