@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apps-${{ github.ref }}
@@ -111,17 +111,8 @@ jobs:
               || { echo "::error::Der Signaturschlüssel ließ sich nicht entschlüsseln. Stimmt ANDROID_KEYSTORE_PASSWORD noch?"; exit 1; }
             echo "Vorhandener Signaturschlüssel wird verwendet."
           else
-            echo "Erster Lauf: neuer Signaturschlüssel wird erzeugt."
-            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias formularhelfer \
-              -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD \
-              -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Familien-Formularhelfer, O=Hiaselabs, C=DE"
-            WT="$RUNNER_TEMP/signing"
-            git init -q "$WT"
-            openssl enc -aes-256-cbc -pbkdf2 -iter 1000000 -salt -in "$KS" -out "$WT/release.p12.enc" -pass env:ANDROID_KEYSTORE_PASSWORD
-            printf '%s\n' "Verschlüsselter Android-Signaturschlüssel (AES-256, Passwort nur im Repository-Secret)." "Nicht löschen: Ohne ihn lassen sich App-Updates nicht über die installierte App installieren." > "$WT/README.md"
-            git -C "$WT" add -A
-            git -C "$WT" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Android-Signaturschlüssel (verschlüsselt)"
-            git -C "$WT" push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/android-signing
+            # Nie einen neuen erzeugen: Mit einem anderen Schlüssel ließe sich die installierte App nicht mehr aktualisieren.
+            echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signierschlüssel fehlt oder ist gerade nicht erreichbar."; exit 1
           fi
           echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
 
@@ -154,7 +145,8 @@ jobs:
           mkdir -p out
           APK=native/android/app/build/outputs/apk/release/app-release.apk
           if [ -n "${ANDROID_KEYSTORE_FILE:-}" ] && [ -f "$APK" ]; then
-            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | head -5
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | tee zert.txt
+            grep -q 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc zert.txt || { echo "::error title=Falscher Schlüssel::Das Zertifikat passt nicht zu den bisherigen Versionen."; exit 1; }
             cp "$APK" out/Familien-Formularhelfer.apk
           else
             ls -la native/android/app/build/outputs/apk/release/ || true
