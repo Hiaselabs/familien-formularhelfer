@@ -333,6 +333,9 @@ nav button .short{display:none}
       <h3>Speichern auf diesem Gerät</h3>
       <label class="cb" style="padding:0"><input type="checkbox" id="persist"> Meine Eingaben auf diesem Gerät merken</label>
       <p class="hint">Ausschalten, wenn noch andere dieses Gerät benutzen. Dann sind die Eingaben beim Schließen der Seite weg, außer du sicherst sie vorher.</p>
+      <h3 style="margin-top:18px">Tresor mit Passwort</h3>
+      <p class="hint" style="margin-top:0" id="trState"></p>
+      <div class="row" style="margin-bottom:18px"><button class="btn primary" id="btnTrOn">Tresor einschalten</button><button class="btn" id="btnTrLock" hidden>Jetzt sperren</button><button class="btn" id="btnTrOff" hidden>Tresor ausschalten</button></div>
       <div class="row"><button class="btn danger" id="btnWipe">Alle meine Daten auf diesem Gerät löschen</button></div>
     </div>
     <div class="card" id="installCard">
@@ -401,6 +404,8 @@ nav button .short{display:none}
         <label class="f" id="qsPartnerWrap">Was macht der andere Elternteil beruflich?<select id="qsPartner"><option value="">– bitte wählen –</option><option value="angestellt">angestellt</option><option value="selbstständig">selbstständig</option><option value="verbeamtet">verbeamtet</option><option value="Minijob">Minijob</option><option value="in Ausbildung / Studium">in Ausbildung / Studium</option><option value="arbeitslos (ALG I)">arbeitslos (ALG I)</option><option value="Bürgergeld">Bürgergeld</option><option value="ohne Erwerbstätigkeit">ohne Erwerbstätigkeit</option></select></label>
         <label class="f">Seid ihr verheiratet?<select id="qsVerh"><option value="">– bitte wählen –</option><option value="ja">Ja (oder eingetragene Partnerschaft)</option><option value="nein">Nein</option></select></label>
       </div>
+      <label class="cb" style="padding:12px 0 0"><input type="checkbox" id="qsMerken"> Meine Eingaben auf diesem Gerät merken</label>
+      <p class="hint">Ohne Haken sind sie beim Schließen weg. Unter „Sichern“ kannst du sie zusätzlich mit einem Passwort schützen.</p>
     </div>
     <div class="dlg-actions"><button class="btn" id="wBack">Zurück</button><button class="btn primary" id="wDone">Fertig, zur Checkliste</button></div>
   </div>
@@ -423,7 +428,7 @@ nav button .short{display:none}
       <li><b>Nur auf deinem Gerät:</b> Was du eingibst, wird nur auf diesem Gerät gespeichert. Es gibt kein Konto, keinen Server und kein Tracking.</li>
       <li><b>Nichts geht ins Internet:</b> Die App ist so gebaut, dass sie gar keine Daten verschicken kann. Auch PDFs werden direkt auf dem Gerät ausgefüllt.</li>
       <li><b>Sicherung mit Passwort:</b> Sicherungsdateien kannst du verschlüsseln. Ohne das Passwort kann sie niemand lesen.</li>
-      <li><b>Gut zu wissen:</b> Wer dein entsperrtes Gerät benutzt, kann die Daten sehen. Auf gemeinsam genutzten Geräten unter „Sichern“ das Speichern ausschalten.</li>
+      <li><b>Gut zu wissen:</b> Wer dein entsperrtes Gerät benutzt, kann die Daten sehen. Unter „Sichern“ schützt du sie mit einem Tresor oder schaltest das Speichern ganz aus.</li>
     </ul>
   </div>
   <div class="dlg-actions"><button class="btn" data-backup>Daten sichern</button><button class="btn primary" data-close="#dlgPrivacy">Verstanden</button></div>
@@ -441,6 +446,31 @@ nav button .short{display:none}
     <p class="err" id="bkErr" role="alert"></p>
   </div>
   <div class="dlg-actions"><button class="btn" data-close="#dlgBackup">Abbrechen</button><button class="btn" id="bkShare" hidden>Teilen / in Cloud ablegen</button><button class="btn primary" id="bkSave">Datei speichern</button></div>
+</dialog>
+
+<dialog id="dlgTresor" aria-labelledby="trTitle">
+  <div class="dlg-body">
+    <h2 id="trTitle">Tresor einschalten</h2>
+    <p>Deine Daten werden auf diesem Gerät verschlüsselt. Beim Öffnen und nach 15 Minuten Pause fragt die App nach dem Passwort.</p>
+    <div class="grid">
+      <label class="f">Passwort, mindestens 8 Zeichen<input type="password" id="trPw" autocomplete="new-password"></label>
+      <label class="f">Passwort wiederholen<input type="password" id="trPw2" autocomplete="new-password"></label>
+    </div>
+    <p class="hint"><b>Vergisst du das Passwort, sind die Daten verloren.</b> Mach deshalb vorher eine Sicherung.</p>
+    <p class="err" id="trErr" role="alert"></p>
+  </div>
+  <div class="dlg-actions"><button class="btn" data-close="#dlgTresor">Abbrechen</button><button class="btn" id="trBackup">Erst sichern</button><button class="btn primary" id="trGo">Einschalten</button></div>
+</dialog>
+
+<dialog id="dlgUnlock" aria-labelledby="tuTitle">
+  <form id="tuForm">
+  <div class="dlg-body">
+    <h2 id="tuTitle">Tresor öffnen</h2>
+    <label class="f">Passwort<input type="password" id="tuPw" autocomplete="current-password"></label>
+    <p class="err" id="tuErr" role="alert"></p>
+  </div>
+  <div class="dlg-actions"><button type="button" class="btn" id="tuForget">Passwort vergessen</button><button class="btn primary" id="tuGo">Öffnen</button></div>
+  </form>
 </dialog>
 
 <div id="printArea"></div>
@@ -648,7 +678,10 @@ function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; }
    Zustand
    ========================================================= */
 let P = emptyProfile();
-let persist = load('fh.persist') !== '0';
+// Neue Profile werden erst nach Zustimmung dauerhaft gespeichert. Wer schon Daten hier hat, behält sein Verhalten.
+let persist = load('fh.persist')==='1' || (load('fh.persist')==null && !!(load('fh.profile')||load('fh.tresor')));
+const T = { key:null, salt:null, last:Date.now(), jobs:0 };   // Tresor: Schlüssel nur im Arbeitsspeicher
+const tresorOn = ()=> !!load('fh.tresor');
 function deepMerge(base, add){
   for(const [k,v] of Object.entries(add||{})){
     if(v && typeof v==='object' && !Array.isArray(v)){ if(!base[k]||typeof base[k]!=='object') base[k]={}; deepMerge(base[k],v); }
@@ -661,7 +694,8 @@ try{ const raw=load(DEMO ? 'fh.demo.profile' : 'fh.profile'); if(raw && (persist
 function save(){
   if(DEMO){ store('fh.demo.profile', JSON.stringify(P)); updateSaveState(); return; }
   lastChange=Date.now(); store('fh.lastChange', String(lastChange));
-  if(persist){ try{ localStorage.setItem('fh.profile', JSON.stringify(P)); saveFailed=false; }catch(e){ saveFailed=true; } }
+  if(tresorOn()){ if(T.key) tresorSave(); else saveFailed = true; }   // gesperrt: nie unverschlüsselt ablegen
+  else if(persist){ try{ localStorage.setItem('fh.profile', JSON.stringify(P)); saveFailed=false; }catch(e){ saveFailed=true; } }
   updateSaveState(); renderBanner();
 }
 function getPath(path){ const [a,b]=path.split('.'); return P[a]?.[b]; }
@@ -1721,6 +1755,81 @@ async function makeBackup(pw){
   const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, await deriveKey(pw,salt), enc.encode(data)));
   return {name:'familiendaten_'+stamp+'_verschluesselt.json', blob:new Blob([JSON.stringify({format:'familien-formularhelfer-enc', version:1, kdf:'PBKDF2-SHA256-600000', salt:b64(salt), iv:b64(iv), data:b64(ct)})],{type:'application/json'})};
 }
+/* ---------- Tresor: Daten auf dem Gerät verschlüsselt ablegen ---------- */
+const TRESOR_MIN = 8, TRESOR_IDLE = 15*60e3;
+async function tresorPack(key, salt, data){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(JSON.stringify(data))));
+  let bin=''; for(let i=0;i<ct.length;i+=32768) bin+=String.fromCharCode(...ct.subarray(i,i+32768));
+  return JSON.stringify({v:1, kdf:'PBKDF2-SHA256-600000', salt:b64(salt), iv:b64(iv), data:btoa(bin)});
+}
+async function tresorRead(raw, key){ const o=JSON.parse(raw); return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(o.iv)}, key, unb64(o.data)))); }
+let tresorQ = Promise.resolve();
+function tresorSave(){
+  const {key, salt} = T, data = JSON.parse(JSON.stringify(P)); T.jobs++;
+  tresorQ = tresorQ.then(async()=>{ const raw = await tresorPack(key, salt, data); if(!tresorOn()) return; localStorage.setItem('fh.tresor', raw); saveFailed=false; })
+    .catch(()=>{ saveFailed=true; }).finally(()=>{ T.jobs--; updateSaveState(); });
+  return tresorQ;
+}
+async function tresorCreate(pw){
+  if(!crypto?.subtle) throw new Error('Dieser Browser kann nicht verschlüsseln.');
+  const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(pw, salt), raw = await tresorPack(key, salt, P);
+  // Erst schreiben und zurücklesen, dann die offene Fassung löschen. Bricht etwas ab, bleibt das Profil unverändert.
+  localStorage.setItem('fh.tresor', raw);
+  try{ if(JSON.stringify(await tresorRead(load('fh.tresor'), key)) !== JSON.stringify(P)) throw new Error('Prüfung fehlgeschlagen'); }
+  catch(e){ localStorage.removeItem('fh.tresor'); throw e; }
+  T.key=key; T.salt=salt; T.last=Date.now(); store('fh.persist','1'); persist=true; store('fh.profile',null); saveFailed=false;
+}
+async function tresorOpen(pw){
+  const raw = load('fh.tresor'), salt = unb64(JSON.parse(raw).salt), key = await deriveKey(pw, salt), data = await tresorRead(raw, key);
+  T.key=key; T.salt=salt; T.last=Date.now(); saveFailed=false; P = deepMerge(emptyProfile(), data);
+  store('fh.profile',null);   // Rest einer abgebrochenen Umstellung
+}
+async function tresorRemove(){ await tresorQ; localStorage.setItem('fh.profile', JSON.stringify(P)); store('fh.tresor',null); T.key=T.salt=null; saveFailed=false; }
+async function tresorLock(){
+  if(DEMO || !tresorOn() || !T.key) return;
+  await tresorQ; T.key=T.salt=null; P=emptyProfile(); PDFSTATE=null; $('#pdfResult').innerHTML=''; $('#printArea').innerHTML='';
+  for(const d of $$('dialog[open]')) d.close();
+  renderAll(); showUnlock();
+}
+function showUnlock(){ $('#tuPw').value=''; $('#tuErr').textContent=''; openDialog('#dlgUnlock'); $('#tuPw').focus(); }
+function renderTresor(){
+  const on=tresorOn(); $('#trState').textContent = on ? '✓ Eingeschaltet. Deine Daten liegen verschlüsselt auf diesem Gerät.' : 'Ausgeschaltet. Wer dieses Gerät oder diesen Browser benutzt, kann deine Daten lesen.';
+  $('#btnTrOn').hidden=on; $('#btnTrLock').hidden=!on; $('#btnTrOff').hidden=!on;
+}
+function initTresor(){
+  $('#btnTrOn').onclick=()=>{ $('#trPw').value=$('#trPw2').value=''; $('#trErr').textContent=''; openDialog('#dlgTresor'); };
+  $('#trBackup').onclick=()=>{ closeDialog('#dlgTresor'); openBackup(); };
+  $('#trGo').onclick=async()=>{
+    const pw=$('#trPw').value, e=$('#trErr');
+    if(pw.length<TRESOR_MIN){ e.textContent='Nimm mindestens '+TRESOR_MIN+' Zeichen. Je länger, desto besser.'; return; }
+    if(pw!==$('#trPw2').value){ e.textContent='Die beiden Eingaben sind nicht gleich.'; return; }
+    $('#trGo').disabled=true;
+    try{ await tresorCreate(pw); closeDialog('#dlgTresor'); toast('Tresor ist eingeschaltet'); $('#persist').checked=true; }catch(x){ e.textContent='Das hat nicht geklappt, deine Daten sind unverändert: '+x.message; }
+    $('#trGo').disabled=false; $('#trPw').value=$('#trPw2').value=''; renderTresor(); updateSaveState(); renderBanner();
+  };
+  $('#btnTrLock').onclick=tresorLock;
+  $('#btnTrOff').onclick=async()=>{ if(!confirm('Tresor ausschalten? Deine Daten liegen dann wieder unverschlüsselt auf diesem Gerät.')) return; try{ await tresorRemove(); toast('Tresor ist ausgeschaltet'); }catch(e){ toast('Das hat nicht geklappt.'); } renderTresor(); updateSaveState(); };
+  $('#dlgUnlock').addEventListener('cancel', e=>e.preventDefault());
+  $('#tuForm').onsubmit=async e=>{ e.preventDefault(); const b=$('#tuGo'); b.disabled=true; $('#tuErr').textContent='';
+    try{ await tresorOpen($('#tuPw').value); closeDialog('#dlgUnlock'); renderAll(); renderTresor(); updateSaveState(); renderBanner(); }
+    catch(x){ $('#tuErr').textContent='Das Passwort stimmt nicht. Deine Daten sind unverändert.'; }
+    b.disabled=false; $('#tuPw').value=''; };
+  $('#tuForget').onclick=()=>{ if(!confirm('Ohne Passwort lassen sich die Daten nicht mehr öffnen. Alles auf diesem Gerät löschen und neu anfangen? Eine Sicherungsdatei kannst du danach wieder einlesen.')) return; wipeAll(); closeDialog('#dlgUnlock'); };
+  const aktiv=()=>{ T.last=Date.now(); };
+  for(const t of ['pointerdown','keydown']) document.addEventListener(t, aktiv, {passive:true, capture:true});
+  const pruef=()=>{ if(T.key && Date.now()-T.last > TRESOR_IDLE) tresorLock(); };
+  setInterval(pruef, 20e3); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pruef(); });
+  // In einem anderen Fenster ein- oder ausgeschaltet: neu laden, damit hier nichts unverschlüsselt gespeichert wird
+  window.addEventListener('storage', e=>{ if(!DEMO && (e.key===null || (e.key==='fh.tresor' && !e.oldValue !== !e.newValue))) location.reload(); });
+  renderTresor();
+}
+function wipeAll(){
+  T.key=T.salt=null;
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('fh.')&&k!=='fh.theme').forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  persist=false; $('#persist').checked=false; saveFailed=false;
+  P=emptyProfile(); PDFSTATE=null; lastChange=0; $('#pdfResult').innerHTML=''; renderAll(); renderTresor(); updateSaveState(); renderBanner(); toast('Gelöscht');
+}
 function templateText(){
   const lines=['# Vorlage Familien-Formularhelfer','# Zeilen im Format  schluessel: wert   ausfüllen, Datum als TT.MM.JJJJ, Ankreuzfelder als ja/nein',''];
   for(const s of SCHEMA){ lines.push('# '+s.title); for(const f of s.fields) lines.push(s.id+'.'+f.k+': '); lines.push(''); }
@@ -1812,7 +1921,7 @@ function updateSaveState(){
   if(DEMO){ el.textContent='Demo: Änderungen bleiben nur in der Demo'; el.className='savestate'; }
   else if(!STORAGE_OK || saveFailed){ el.textContent='⚠ Dieser Browser speichert gerade nicht. Bitte sichern!'; el.className='savestate warn'; }
   else if(!persist){ el.textContent='⚠ Speichern ist ausgeschaltet'; el.className='savestate warn'; }
-  else if(hasData()){ el.textContent='✓ Automatisch auf diesem Gerät gespeichert'; el.className='savestate ok'; }
+  else if(hasData()){ el.textContent= tresorOn() ? '✓ Verschlüsselt auf diesem Gerät gespeichert' : '✓ Automatisch auf diesem Gerät gespeichert'; el.className='savestate ok'; }
   else { el.textContent=''; el.className='savestate'; }
   const bs=$('#backupState');
   if(bs) bs.textContent = lastBackup() ? 'Letzte Sicherung: '+relDays(lastBackup())+' ('+fmtDate(new Date(lastBackup()))+')'+(unsavedSinceBackup()?', seitdem gibt es Änderungen.':', alles gesichert ✓') : 'Du hast noch keine Sicherung gemacht.';
@@ -1845,8 +1954,9 @@ function renderBanner(){
   }
 }
 function setPersist(on){
+  if(!on && hasData() && !confirm('Deine Eingaben werden dann von diesem Gerät gelöscht, sobald du die Seite schließt. Weiter?')){ $('#persist').checked=true; return; }
   persist=on; store('fh.persist', on?'1':'0');
-  if(on) save(); else store('fh.profile',null);
+  if(on) save(); else { store('fh.profile',null); store('fh.tresor',null); T.key=T.salt=null; renderTresor(); }
   const cb=$('#persist'); if(cb) cb.checked=on;
   if(on && navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
   toast(on?'Wird auf diesem Gerät gespeichert':'Wird nicht mehr gespeichert'); updateSaveState(); renderBanner();
@@ -1867,7 +1977,8 @@ function openBackup(){
 }
 async function doBackup(viaShare){
   const pw=$('#bkPw').value, pw2=$('#bkPw2').value;
-  if(pw && pw!==pw2){ $('#bkErr').textContent='Die beiden Passwörter sind nicht gleich.'; return; }
+  if(pw!==pw2){ $('#bkErr').textContent='Die beiden Passwörter sind nicht gleich.'; return; }
+  if(!pw && !DEMO && !confirm('Ohne Passwort kann jeder, der die Datei bekommt, alles lesen: Steuer-ID, IBAN und Geburtsdaten. Trotzdem unverschlüsselt speichern?')) return;
   try{
     const {name, blob} = await makeBackup(pw);
     if(viaShare){
@@ -1888,6 +1999,7 @@ function openWelcome(step){
   $('#qsZweit').value = P.partner.vorhanden ? 'ja' : 'nein';
   $('#qsPartner').value = P.partner.erwerb||'';
   $('#qsVerh').value = /verheiratet|Lebenspartner/.test(P.haushalt.familienstand) ? 'ja' : P.haushalt.familienstand ? 'nein' : '';
+  $('#qsMerken').checked = persist;
   qsToggle();
   openDialog('#dlgWelcome');
 }
@@ -1896,6 +2008,7 @@ function qsToggle(){ $('#qsPartnerWrap').hidden = $('#qsZweit').value!=='ja'; }
 function finishWelcome(apply){
   store('fh.welcomed','1');
   if(apply){
+    if($('#qsMerken').checked!==persist && $('#qsMerken').checked){ persist=true; store('fh.persist','1'); $('#persist').checked=true; }
     if($('#qsEt').value) P.kind.et=$('#qsEt').value;
     if($('#qsMutter').value) P.mutter.erwerb=$('#qsMutter').value;
     if($('#qsKv').value) P.mutter.kvArt=$('#qsKv').value;
@@ -2007,11 +2120,12 @@ function initUx(){
   $('#btnWelcomeAgain').onclick=()=>openWelcome(1);
   // Warnen, wenn ungesicherte Daten beim Schließen verloren gingen
   window.addEventListener('beforeunload', e=>{
-    if(!DEMO && (!persist || !STORAGE_OK || saveFailed) && unsavedSinceBackup()){ e.preventDefault(); e.returnValue=''; }
+    if(!DEMO && (!persist || !STORAGE_OK || saveFailed || T.jobs) && unsavedSinceBackup()){ e.preventDefault(); e.returnValue=''; }
   });
   const viaLink = initDemo();
   updateSaveState(); renderBanner();
-  if(!DEMO && !viaLink && !load('fh.welcomed') && !hasData()) openWelcome(1);
+  if(!DEMO && tresorOn()) showUnlock();
+  else if(!DEMO && !viaLink && !load('fh.welcomed') && !hasData()) openWelcome(1);
 }
 
 function init(){
@@ -2035,10 +2149,10 @@ function init(){
   $('#persist').onchange=e=>setPersist(e.target.checked);
   $('#btnWipe').onclick=()=>{
     if(!confirm('Wirklich alle deine Daten, Haken und Notizen auf diesem Gerät löschen? Das lässt sich nur mit einer Sicherungsdatei rückgängig machen.')) return;
-    try{ Object.keys(localStorage).filter(k=>k.startsWith('fh.')&&k!=='fh.theme').forEach(k=>localStorage.removeItem(k)); }catch(e){}
-    P=emptyProfile(); PDFSTATE=null; lastChange=0; $('#pdfResult').innerHTML=''; renderAll(); toast('Gelöscht');
+    wipeAll();
   };
   renderAll();
+  initTresor();
   initUx();
   initPwa();
 }

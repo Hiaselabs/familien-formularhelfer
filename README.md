@@ -74,7 +74,8 @@ Je nach Erwerbsstatus unter „Daten“ (für beide Elternteile) ändern sich Fr
 
 - **Kein Datenversand:** Eine Content-Security-Policy in der Seite verbietet dem Browser Verbindungen zu fremden Servern. Erlaubt sind nur die eigenen App-Dateien und `localhost` für die optionale lokale KI.
 - **Alles lokal:** Formulare werden im Browser ausgefüllt, mit der eingebetteten Bibliothek [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT-Lizenz, siehe `LICENSE-pdf-lib.md`). PDFs werden nirgendwohin hochgeladen.
-- **Speicherung:** im Speicher des Browsers auf diesem Gerät. Unter „Sichern“ abschaltbar und mit einem Klick löschbar.
+- **Speicherung:** im Speicher des Browsers auf diesem Gerät, bei neuen Profilen erst nach deiner Zustimmung. Unter „Sichern“ abschaltbar und mit einem Klick löschbar.
+- **Tresor (freiwillig):** verschlüsselt die Daten auf dem Gerät mit deinem Passwort (AES-256-GCM, Schlüssel nur im Arbeitsspeicher) und sperrt nach 15 Minuten Pause. Ohne Passwort lassen sie sich nicht wiederherstellen.
 - **Offline-Cache:** Der Service Worker speichert nur die App-Dateien selbst, keine Nutzerdaten.
 - **PDF-Zuordnungen** werden nur als „Feld X ↔ Datenfeld Y“ gemerkt, nicht mit deinen Werten.
 - **Lokale KI (optional):** Bekommt nur die Feldnamen des Formulars und die *Namen* deiner Datenfelder, niemals deine Daten.
