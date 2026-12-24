@@ -139,3 +139,7 @@ Neue Datenfelder ergänzt du in `SCHEMA`, Anträge in `PROCS`, Fristen in `build
 ## Hinweis
 
 Alle Fristen und Hinweise sind nach bestem Wissen (Stand 2026) zusammengestellt, aber keine Rechtsberatung. Im Zweifel bei der jeweiligen Stelle, einer Schwangerschaftsberatungsstelle oder der Elterngeldstelle nachfragen.
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). pdf-lib steht ebenfalls unter MIT (`LICENSE-pdf-lib.md`).
