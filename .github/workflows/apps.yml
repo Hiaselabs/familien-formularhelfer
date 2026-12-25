@@ -242,4 +242,6 @@ jobs:
 
             Ohne Installation: **[im Browser starten](https://hiaselabs.github.io/familien-formularhelfer/app/)** · erst mal schauen: **[mit Beispieldaten ausprobieren](https://hiaselabs.github.io/familien-formularhelfer/app/?demo)**
 
+            Passt über installierte Apps mit Schlüssel (SHA-256): 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
+
             Alle Daten bleiben auf deinem Gerät. Die Apps sind nicht über App-Stores verteilt, deshalb warnt dein Gerät beim ersten Öffnen. Prüfsummen: `SHA256SUMS.txt`, Herkunft prüfen: `gh attestation verify <Datei> -R Hiaselabs/familien-formularhelfer`.
