@@ -1,6 +1,6 @@
 {
   "name": "familien-formularhelfer",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Einmal Daten eingeben, alle Anträge rund um Schwangerschaft und Geburt ausfüllen. Offline-Web-App, Daten bleiben auf dem Gerät.",
   "scripts": {
