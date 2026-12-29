@@ -1,4 +1,4 @@
-package io.github.derschranner1.formularhelfer;
+package io.github.hiaselabs.formularhelfer;
 
 import com.getcapacitor.BridgeActivity;
 

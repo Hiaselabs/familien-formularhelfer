@@ -9,8 +9,8 @@
 # Gibt es zu dieser Version schon ein Release, wird nichts gebaut. Manuell: Actions → „Apps bauen“ → Run workflow.
 #
 # Einmalig nötig für die Android-App: Repository-Secret ANDROID_KEYSTORE_PASSWORD
-# (Settings → Secrets and variables → Actions). Damit wird beim ersten Bauen ein Signaturschlüssel
-# erzeugt, verschlüsselt im Branch "android-signing" abgelegt und bei jedem Update wiederverwendet.
+# (Settings → Secrets and variables → Actions). Es öffnet den Signaturschlüssel, der verschlüsselt im Branch
+# "android-signing" liegt. Nur der Job „android-signieren“ bekommt es zu sehen, der Bau mit fremden Paketen nicht.
 name: Apps bauen
 
 on:
@@ -74,7 +74,6 @@ jobs:
     needs: [prepare, web]
     runs-on: ubuntu-latest
     env:
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       VER: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -96,26 +95,6 @@ jobs:
           echo "APP_VERSION_NAME=$VER" >> "$GITHUB_ENV"
           echo "APP_VERSION_CODE=$((MA*10000 + MI*100 + PA))" >> "$GITHUB_ENV"
 
-      - name: Secret prüfen
-        if: env.ANDROID_KEYSTORE_PASSWORD == ''
-        run: |
-          echo "::warning::Das Repository-Secret ANDROID_KEYSTORE_PASSWORD ist für diesen Lauf nicht verfügbar. Es muss unter Settings → Secrets and variables → Actions im Reiter „Secrets“ bei „Repository secrets“ stehen (nicht bei Variables, Environments, Codespaces oder Dependabot)."
-
-      - name: Signaturschlüssel bereitstellen
-        if: env.ANDROID_KEYSTORE_PASSWORD != ''
-        run: |
-          KS="$RUNNER_TEMP/release.p12"
-          if git fetch --depth=1 origin android-signing 2>/dev/null; then
-            git show FETCH_HEAD:release.p12.enc > "$RUNNER_TEMP/release.p12.enc"
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -in "$RUNNER_TEMP/release.p12.enc" -out "$KS" -pass env:ANDROID_KEYSTORE_PASSWORD \
-              || { echo "::error::Der Signaturschlüssel ließ sich nicht entschlüsseln. Stimmt ANDROID_KEYSTORE_PASSWORD noch?"; exit 1; }
-            echo "Vorhandener Signaturschlüssel wird verwendet."
-          else
-            # Nie einen neuen erzeugen: Mit einem anderen Schlüssel ließe sich die installierte App nicht mehr aktualisieren.
-            echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signierschlüssel fehlt oder ist gerade nicht erreichbar."; exit 1
-          fi
-          echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
-
       - name: Gradle-Zwischenspeicher
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
@@ -125,9 +104,10 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('native/android/**/*.gradle', 'native/android/gradle/wrapper/gradle-wrapper.properties', 'native/package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Android-App bauen
+      - name: Android-App bauen (ohne Schlüssel, unsigniert)
         working-directory: native
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
           npm ci
           npm run sync
           cd android
@@ -140,25 +120,69 @@ jobs:
             sleep $((i*60))
           done
 
-      - name: APK prüfen und einsammeln
+      - name: APK einsammeln
+        run: cp native/android/app/build/outputs/apk/release/app-release-unsigned.apk out/Familien-Formularhelfer.apk
+
+      # Einmalig: letzte Fassung der alten App (alte Kennung) mit Hinweis, wie die Daten in die neue App kommen
+      - name: Umzugs-Fassung der alten App bauen
+        if: env.VER == '1.2.0'
+        working-directory: native
+        env:
+          ALTE_APP: '1'
+          APP_ID: io.github.derschranner1.formularhelfer
         run: |
+          npm run sync
+          cd android && ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/out/Familien-Formularhelfer-alte-App.apk"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: roh-android
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Eigener Job: Nur hier gibt es den Signaturschlüssel. Der Bau mit fremden Paketen sieht ihn nicht.
+  android-signieren:
+    name: Android-APK signieren
+    needs: android
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: roh-android
+          path: roh
+      - name: Signieren und prüfen
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ZERTIFIKAT: 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
+        run: |
+          set -euo pipefail
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error title=Secret fehlt::Das Repository-Secret ANDROID_KEYSTORE_PASSWORD fehlt (Settings → Secrets and variables → Actions)."; exit 1; }
+          # Hier wird nie ein neuer Schlüssel erzeugt: Mit einem anderen ließe sich die installierte App nicht mehr aktualisieren.
+          git fetch -q --depth=1 origin android-signing || { echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signaturschlüssel fehlt oder ist gerade nicht erreichbar."; exit 1; }
+          KS="$RUNNER_TEMP/release.p12"; trap 'rm -f "$KS" "$KS.enc"' EXIT
+          git show FETCH_HEAD:release.p12.enc > "$KS.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -in "$KS.enc" -out "$KS" -pass env:ANDROID_KEYSTORE_PASSWORD \
+            || { echo "::error::Der Signaturschlüssel ließ sich nicht entschlüsseln. Stimmt ANDROID_KEYSTORE_PASSWORD noch?"; exit 1; }
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           mkdir -p out
-          APK=native/android/app/build/outputs/apk/release/app-release.apk
-          if [ -n "${ANDROID_KEYSTORE_FILE:-}" ] && [ -f "$APK" ]; then
-            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | tee zert.txt
-            grep -q 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc zert.txt || { echo "::error title=Falscher Schlüssel::Das Zertifikat passt nicht zu den bisherigen Versionen."; exit 1; }
-            cp "$APK" out/Familien-Formularhelfer.apk
-          else
-            ls -la native/android/app/build/outputs/apk/release/ || true
-            echo "::warning::Keine APK: Das Secret ANDROID_KEYSTORE_PASSWORD fehlt. Siehe Kommentar oben in dieser Datei."
-            echo "### Android-APK nicht veröffentlicht" >> "$GITHUB_STEP_SUMMARY"
-            echo "Die App wurde gebaut, aber nicht signiert. Lege das Repository-Secret **ANDROID_KEYSTORE_PASSWORD** an und starte den Lauf neu." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          for f in roh/*.apk; do
+            z="out/$(basename "$f")"
+            "$BT/zipalign" -f -P 16 4 "$f" "$z"
+            "$BT/apksigner" sign --ks "$KS" --ks-key-alias formularhelfer --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false "$z"
+            "$BT/apksigner" verify --print-certs "$z" | tee zert.txt
+            grep -q "$ZERTIFIKAT" zert.txt || { echo "::error title=Falscher Schlüssel::Das Zertifikat passt nicht zu den bisherigen Versionen. Es wird nichts veröffentlicht."; exit 1; }
+            "$BT/aapt2" dump badging "$z" | head -1
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: app-android
           path: out/*.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 3
 
   desktop:
@@ -198,8 +222,8 @@ jobs:
 
   release:
     name: Release veröffentlichen
-    needs: [prepare, android, desktop]
-    if: ${{ !cancelled() && needs.desktop.result == 'success' }}
+    needs: [prepare, android-signieren, desktop]
+    if: ${{ !cancelled() && needs.desktop.result == 'success' && needs.android-signieren.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -242,6 +266,8 @@ jobs:
 
             Ohne Installation: **[im Browser starten](https://hiaselabs.github.io/familien-formularhelfer/app/)** · erst mal schauen: **[mit Beispieldaten ausprobieren](https://hiaselabs.github.io/familien-formularhelfer/app/?demo)**
 
-            Passt über installierte Apps mit Schlüssel (SHA-256): 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
+            **Android, Version 1.1.1 oder älter?** Die App hat eine neue Kennung und wird als neue App daneben installiert. In der alten App unter „Sichern“ eine Sicherung speichern, in der neuen unter „Sichern“ einlesen, prüfen, erst danach die alte löschen. Hilfe dabei zeigt auch die [letzte Fassung der alten App](https://github.com/${{ github.repository }}/releases/download/v1.2.0/Familien-Formularhelfer-alte-App.apk). Am PC und im Browser ändert sich nichts.
+
+            Schlüssel der Android-Apps (SHA-256): 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
 
             Alle Daten bleiben auf deinem Gerät. Die Apps sind nicht über App-Stores verteilt, deshalb warnt dein Gerät beim ersten Öffnen. Prüfsummen: `SHA256SUMS.txt`, Herkunft prüfen: `gh attestation verify <Datei> -R Hiaselabs/familien-formularhelfer`.

@@ -1,10 +1,11 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "io.github.derschranner1.formularhelfer"
+    namespace = "io.github.hiaselabs.formularhelfer"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.derschranner1.formularhelfer"
+        // APP_ID nur für die einmalige Umzugs-Fassung der alten App (1.2.0), siehe README
+        applicationId(System.getenv("APP_ID") ?: "io.github.hiaselabs.formularhelfer")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Versionsnummern kommen beim Bauen auf GitHub aus dem Git-Tag (z. B. v1.2.3)
@@ -17,22 +18,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Signatur: Schlüsseldatei und Passwort kommen nur beim Bauen auf GitHub aus geheimen Variablen.
-    def keystoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
-    signingConfigs {
-        release {
-            if (keystoreFile) {
-                storeFile file(keystoreFile)
-                storeType "PKCS12"
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias "formularhelfer"
-                keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            }
-        }
-    }
+    // Gradle baut immer unsigniert und bekommt den Signaturschlüssel nie zu sehen. Signiert wird danach in einem
+    // eigenen Job (.github/workflows/apps.yml, „android-signieren“).
     buildTypes {
         release {
-            if (keystoreFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

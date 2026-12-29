@@ -22,7 +22,7 @@
     "@electron/universal": { "minimatch": "^11.0.8", "dir-compare": { "minimatch": "^3.1.5" } }
   },
   "build": {
-    "appId": "io.github.derschranner1.formularhelfer",
+    "appId": "io.github.hiaselabs.formularhelfer",
     "productName": "Familien-Formularhelfer",
     "copyright": "Familien-Formularhelfer",
     "directories": { "output": "dist", "buildResources": "build" },
@@ -33,6 +33,7 @@
       "artifactName": "Familien-Formularhelfer-Windows-Setup.${ext}"
     },
     "nsis": {
+      "guid": "e1c4061e-0776-5e4b-b802-cd6c7593f557",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

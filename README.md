@@ -21,6 +21,14 @@ Kostenlos · ohne Konto · Daten bleiben auf deinem Gerät · funktioniert offli
 | **Linux** | [**Familien-Formularhelfer-Linux.AppImage**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Linux.AppImage) | ausführbar machen und starten |
 | **iPhone & iPad** | [im Browser öffnen](https://hiaselabs.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
 
+**Android, Version 1.1.1 oder älter?** Seit 1.2.0 hat die App eine neue Kennung (`io.github.hiaselabs.formularhelfer`) und wird als neue App daneben installiert:
+
+1. In der alten App unter „Sichern“ eine Sicherung speichern. Die [letzte Fassung der alten App](https://github.com/Hiaselabs/familien-formularhelfer/releases/download/v1.2.0/Familien-Formularhelfer-alte-App.apk) führt dich hin, nötig ist sie nicht.
+2. Neue App installieren und dort unter „Sichern“ die Datei einlesen.
+3. Kurz prüfen, erst dann die alte App löschen.
+
+Der Signierschlüssel ist derselbe geblieben. Am PC und im Browser ändert sich nichts.
+
 Alle Versionen und Änderungen: [Releases](https://github.com/Hiaselabs/familien-formularhelfer/releases)
 
 <table>
@@ -75,7 +83,7 @@ Je nach Erwerbsstatus unter „Daten“ (für beide Elternteile) ändern sich Fr
 - **Kein Datenversand:** Eine Content-Security-Policy in der Seite verbietet dem Browser Verbindungen zu fremden Servern. Erlaubt sind nur die eigenen App-Dateien und `localhost` für die optionale lokale KI.
 - **Alles lokal:** Formulare werden im Browser ausgefüllt, mit der eingebetteten Bibliothek [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT-Lizenz, siehe `LICENSE-pdf-lib.md`). PDFs werden nirgendwohin hochgeladen.
 - **Speicherung:** im Speicher des Browsers auf diesem Gerät, bei neuen Profilen erst nach deiner Zustimmung. Unter „Sichern“ abschaltbar und mit einem Klick löschbar.
-- **Tresor (freiwillig):** verschlüsselt die Daten auf dem Gerät mit deinem Passwort (AES-256-GCM, Schlüssel nur im Arbeitsspeicher) und sperrt nach 15 Minuten Pause. Ohne Passwort lassen sie sich nicht wiederherstellen.
+- **Tresor (freiwillig, wird beim ersten Speichern persönlicher Daten einmal angeboten):** verschlüsselt die Daten auf dem Gerät mit deinem Passwort (AES-256-GCM, Schlüssel nur im Arbeitsspeicher) und sperrt nach 15 Minuten Pause. Ohne Passwort lassen sie sich nicht wiederherstellen.
 - **Offline-Cache:** Der Service Worker speichert nur die App-Dateien selbst, keine Nutzerdaten.
 - **PDF-Zuordnungen** werden nur als „Feld X ↔ Datenfeld Y“ gemerkt, nicht mit deinen Werten.
 - **Lokale KI (optional):** Bekommt nur die Feldnamen des Formulars und die *Namen* deiner Datenfelder, niemals deine Daten.
@@ -96,8 +104,12 @@ Je nach Erwerbsstatus unter „Daten“ (für beide Elternteile) ändern sich Fr
 
 ```bash
 ollama pull qwen2.5:7b
-OLLAMA_ORIGINS="*" ollama serve
+OLLAMA_ORIGINS="https://hiaselabs.github.io" ollama serve
 ```
+
+Damit darf nur diese Webseite die lokale KI nutzen. Die PC-App braucht die Einstellung meist nicht, Ollama lässt lokale Programme von sich aus zu. Eine heruntergeladene `index.html`, die direkt im Browser geöffnet wird, kann Ollama nicht einzeln freigeben: dafür die Webseite oder die PC-App nehmen.
+
+**Früher `OLLAMA_ORIGINS="*"` gesetzt?** Dann kann jede offene Webseite deine lokale KI benutzen. Den Wert löschen und Ollama neu starten.
 
 Dann im Tab PDF auf „Lokale KI fragen“ tippen. Die Vorschläge erscheinen als „KI“ markiert.
 
@@ -127,7 +139,7 @@ npm start         # lokal testen unter http://localhost:8080
 2. Versionsnummer in `package.json` erhöhen (z. B. `1.0.1`), committen und auf `main` pushen.
 3. GitHub baut dann automatisch APK, Windows-, Mac- und Linux-Version und veröffentlicht sie als Release `v1.0.1` (der Tag wird dabei automatisch angelegt). Die Links auf der Startseite zeigen immer auf die neueste Version. Manuell geht es auch über *Actions → Apps bauen → Run workflow*.
 
-**Einmalig für die Android-App:** Unter *Settings → Secrets and variables → Actions* ein Repository-Secret `ANDROID_KEYSTORE_PASSWORD` mit einem langen, zufälligen Passwort anlegen (z. B. aus dem Passwortmanager) und gut aufbewahren. Beim ersten Bauen wird damit der Signaturschlüssel erzeugt und verschlüsselt im Branch `android-signing` abgelegt. Alle späteren Versionen werden mit demselben Schlüssel signiert, sodass Updates einfach über die installierte App installiert werden können. Ohne das Secret entstehen nur die Desktop-Versionen.
+**Einmalig für die Android-App:** Unter *Settings → Secrets and variables → Actions* ein Repository-Secret `ANDROID_KEYSTORE_PASSWORD` mit einem langen, zufälligen Passwort anlegen (z. B. aus dem Passwortmanager) und gut aufbewahren. Es öffnet den Signaturschlüssel, der verschlüsselt im Branch `android-signing` liegt. Nur der eigene Job zum Signieren bekommt ihn zu sehen, nicht der Bau mit fremden Paketen. Alle späteren Versionen werden mit demselben Schlüssel signiert, sodass Updates einfach über die installierte App installiert werden können. Ohne das Secret wird nichts veröffentlicht.
 
 Neue Datenfelder ergänzt du in `SCHEMA`, Anträge in `PROCS`, Fristen in `buildTimeline()` und die PDF-Feld-Erkennung in `RULES`. Jede neue Version erzeugt automatisch einen neuen Service-Worker-Hash, und installierte Apps zeigen dann „Neue Version, Aktualisieren“.
 

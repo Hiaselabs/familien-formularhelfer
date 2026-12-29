@@ -12,3 +12,13 @@ desktop/dist/
 *.p12
 *.jks
 *.keystore
+
+# Schlüssel und Passwörter nie einchecken
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+local.properties
+keystore.properties

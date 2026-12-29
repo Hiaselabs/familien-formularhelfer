@@ -307,7 +307,8 @@ nav button .short{display:none}
           <label class="f">Ollama-Adresse<input id="kiUrl" value="http://localhost:11434"></label>
           <label class="f">Modell<input id="kiModel" value="qwen2.5:7b"></label>
         </div>
-        <p class="hint">Einrichten: <code>ollama pull qwen2.5:7b</code>, dann Ollama mit <code>OLLAMA_ORIGINS="*"</code> starten, damit diese lokale Datei darauf zugreifen darf.</p>
+        <p class="hint">Einrichten: <code>ollama pull qwen2.5:7b</code>, dann Ollama mit <code>OLLAMA_ORIGINS="https://hiaselabs.github.io"</code> starten. Dann darf nur diese Webseite die KI nutzen. In der PC-App geht es meist ganz ohne diese Einstellung.</p>
+        <p class="hint"><b>Früher so eingerichtet?</b> Mit <code>OLLAMA_ORIGINS="*"</code> kann jede Webseite, die du offen hast, deine lokale KI benutzen. Lösch den alten Wert und starte Ollama neu.</p>
       </div>
     </details>
   </section>
@@ -323,6 +324,7 @@ nav button .short{display:none}
     </div>
     <div class="card">
       <h3>Sicherung wiederherstellen</h3>
+      <p class="hint" id="umzugHinweis" hidden><b>Umzug von der alten Android-App?</b> Dort „Jetzt sichern“, hier die Datei auswählen, kurz prüfen. Erst danach die alte App löschen.</p>
       <p class="hint" style="margin-top:0">Zum Beispiel auf einem neuen Handy: Sicherungsdatei auswählen. Ist sie mit Passwort geschützt, gib das Passwort vorher ein.</p>
       <div class="row">
         <input type="password" id="impPw" placeholder="Passwort (falls vergeben)" autocomplete="current-password" style="max-width:260px">
@@ -1775,6 +1777,14 @@ async function tresorLock(){
   for(const d of $$('dialog[open]')) d.close();
   renderAll(); showUnlock();
 }
+/* Einmal anbieten, sobald Persönliches unverschlüsselt gespeichert wird */
+const PERSOENLICH = /^(vorname|vornamen|nachname|geburtsdatum|steuerId|iban|strasse)$/;
+function tresorFrageFaellig(){
+  if(DEMO || !persist || tresorOn() || !crypto?.subtle) return false;
+  const s = load('fh.tresorFrage'); if(s==='nie' || Date.now() < +(s||0)) return false;
+  return SCHEMA.some(x=>x.fields.some(f=>PERSOENLICH.test(f.k) && String(P[x.id]?.[f.k]||'').trim()));
+}
+function tresorFrageAntwort(v){ store('fh.tresorFrage', String(v)); renderBanner(); if(v==='nie') toast('Den Tresor findest du jederzeit unter „Sichern“.'); }
 function showUnlock(){ $('#tuPw').value=''; $('#tuErr').textContent=''; openDialog('#dlgUnlock'); $('#tuPw').focus(); }
 function renderTresor(){
   const on=tresorOn(); $('#trState').textContent = on ? '✓ Eingeschaltet. Deine Daten liegen verschlüsselt auf diesem Gerät.' : 'Ausgeschaltet. Wer dieses Gerät oder diesen Browser benutzt, kann deine Daten lesen.';
@@ -1918,6 +1928,12 @@ function renderBanner(){
     return;
   }
   const btnSave = h('button',{class:'btn small primary',onclick:openBackup},'Jetzt sichern');
+  if(window.FH_ALTE_APP){
+    root.append(h('div',{class:'banner warn',role:'status',id:'umzug'}, h('div',{class:'txt'}, h('b',{},'Diese App zieht um. '),
+      'Neue Versionen gibt es nur noch als neue App. So nimmst du deine Daten mit: 1. Hier „Jetzt sichern“. 2. Neue App von der Webseite laden und installieren. 3. Dort unter „Sichern“ die Datei einlesen und kurz prüfen. 4. Erst dann diese App löschen.'),
+      h('div',{class:'row'}, btnSave, h('a',{class:'btn small',href:'https://hiaselabs.github.io/familien-formularhelfer/',target:'_blank',rel:'noopener'},'Zur neuen App'))));
+    return;
+  }
   if(!STORAGE_OK || saveFailed){
     root.append(h('div',{class:'banner warn',role:'alert'}, h('div',{class:'txt'}, h('b',{},'Achtung: Hier wird nichts gespeichert. '), 'Dein Browser erlaubt kein Speichern (z. B. in einem privaten Fenster). Sichere deine Daten als Datei, bevor du die Seite schließt.'), h('div',{class:'row'}, btnSave)));
     return;
@@ -1925,6 +1941,13 @@ function renderBanner(){
   if(!persist && hasData()){
     root.append(h('div',{class:'banner warn',role:'alert'}, h('div',{class:'txt'}, h('b',{},'Speichern ist ausgeschaltet. '), 'Wenn du die Seite schließt, sind deine Eingaben weg.'),
       h('div',{class:'row'}, btnSave, h('button',{class:'btn small',onclick:()=>{ setPersist(true); }},'Speichern einschalten'))));
+    return;
+  }
+  if(tresorFrageFaellig()){
+    root.append(h('div',{class:'banner info',role:'status',id:'tresorFrage'}, h('div',{class:'txt'},
+      h('b',{},'Deine Daten mit einem Passwort schützen? '), 'Im Moment liegen sie lesbar auf diesem Gerät. Der Tresor verschlüsselt sie. Vergisst du das Passwort, sind sie verloren, deshalb vorher eine Sicherung machen.'),
+      h('div',{class:'row'}, h('button',{class:'btn small primary',onclick:()=>$('#btnTrOn').click()},'Tresor einschalten'), h('button',{class:'btn small',onclick:()=>tresorFrageAntwort(Date.now()+7*864e5)},'Später'),
+        h('button',{class:'btn small',onclick:()=>tresorFrageAntwort('nie')},'Nicht mehr fragen'))));
     return;
   }
   const snooze = +(load('fh.snooze')||0);
@@ -2105,6 +2128,7 @@ function initUx(){
   window.addEventListener('beforeunload', e=>{
     if(!DEMO && (!persist || !STORAGE_OK || saveFailed || T.jobs) && unsavedSinceBackup()){ e.preventDefault(); e.returnValue=''; }
   });
+  $('#umzugHinweis').hidden = !IS_ANDROID || !!window.FH_ALTE_APP;
   const viaLink = initDemo();
   updateSaveState(); renderBanner();
   if(!DEMO && tresorOn()) showUnlock();
