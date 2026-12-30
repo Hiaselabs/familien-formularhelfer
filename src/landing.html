@@ -145,6 +145,11 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:14px;border-top:1px soli
       <li>Wenn Android fragt: „Einstellungen“ → für deinen Browser „Aus dieser Quelle zulassen“ einschalten.</li>
       <li>Zurück, „Installieren“ antippen. Falls Google Play Protect warnt: „Trotzdem installieren“.</li>
     </ol></div></details>
+    <details data-os="android"><summary>Android: „App nicht installiert“, weil schon eine ältere Version drauf ist</summary><div class="body"><p>Ab Version 1.3.0 hat die App einen neuen Schlüssel. Einmalig sind deshalb diese Schritte nötig:</p><ol>
+      <li>In der alten App unter „Sichern“ eine Sicherung speichern.</li>
+      <li>Erst wenn die Datei da ist: alte App deinstallieren. <b>Dabei löscht Android ihre Daten, ohne Sicherung sind sie weg.</b></li>
+      <li>Neue App installieren und unter „Sichern“ die Datei einlesen.</li>
+    </ol></div></details>
     <details data-os="windows"><summary>Windows: „Der Computer wurde durch Windows geschützt“</summary><div class="body"><ol>
       <li>Setup-Datei starten.</li>
       <li>Bei der blauen Warnung auf „Weitere Informationen“ klicken, dann „Trotzdem ausführen“.</li>

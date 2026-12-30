@@ -21,13 +21,19 @@ Kostenlos · ohne Konto · Daten bleiben auf deinem Gerät · funktioniert offli
 | **Linux** | [**Familien-Formularhelfer-Linux.AppImage**](https://github.com/Hiaselabs/familien-formularhelfer/releases/latest/download/Familien-Formularhelfer-Linux.AppImage) | ausführbar machen und starten |
 | **iPhone & iPad** | [im Browser öffnen](https://hiaselabs.github.io/familien-formularhelfer/app/) | in Safari: Teilen □↑ → „Zum Home-Bildschirm“ |
 
-**Android, Version 1.1.1 oder älter?** Seit 1.2.0 hat die App eine neue Kennung (`io.github.hiaselabs.formularhelfer`) und wird als neue App daneben installiert:
+**⚠️ Android, Version 1.2.0 oder älter schon installiert?** Ab 1.3.0 hat die App einen neuen Schlüssel und lässt sich nicht darüber installieren. Einmalig nötig:
 
-1. In der alten App unter „Sichern“ eine Sicherung speichern. Die [letzte Fassung der alten App](https://github.com/Hiaselabs/familien-formularhelfer/releases/download/v1.2.0/Familien-Formularhelfer-alte-App.apk) führt dich hin, nötig ist sie nicht.
-2. Neue App installieren und dort unter „Sichern“ die Datei einlesen.
-3. Kurz prüfen, erst dann die alte App löschen.
+1. In der alten App unter „Sichern“ eine Sicherung speichern.
+2. Erst wenn die Datei da ist: alte App deinstallieren. **Dabei löscht Android ihre Daten, ohne Sicherung sind sie weg.**
+3. Neue App installieren und unter „Sichern“ die Datei einlesen.
 
-Der Signierschlüssel ist derselbe geblieben. Am PC und im Browser ändert sich nichts.
+Spätere Versionen aktualisieren wieder ganz normal. Am PC, am Mac und im Browser ändert sich nichts.
+
+<details><summary>Schlüssel der Android-App prüfen</summary>
+
+Ab 1.3.0: Inhaber `CN=Familien-Formularhelfer, O=Hiaselabs, C=DE`, SHA-256 `9c36721fb2fdf6caf3610a7c57760010a2643f145f04bae0501d44b087370eaf`
+
+</details>
 
 Alle Versionen und Änderungen: [Releases](https://github.com/Hiaselabs/familien-formularhelfer/releases)
 

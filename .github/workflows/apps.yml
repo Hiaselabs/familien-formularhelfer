@@ -123,18 +123,6 @@ jobs:
       - name: APK einsammeln
         run: cp native/android/app/build/outputs/apk/release/app-release-unsigned.apk out/Familien-Formularhelfer.apk
 
-      # Einmalig: letzte Fassung der alten App (alte Kennung) mit Hinweis, wie die Daten in die neue App kommen
-      - name: Umzugs-Fassung der alten App bauen
-        if: env.VER == '1.2.0'
-        working-directory: native
-        env:
-          ALTE_APP: '1'
-          APP_ID: io.github.derschranner1.formularhelfer
-        run: |
-          npm run sync
-          cd android && ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/out/Familien-Formularhelfer-alte-App.apk"
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: roh-android
@@ -157,11 +145,12 @@ jobs:
       - name: Signieren und prüfen
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ZERTIFIKAT: 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
+          ZERTIFIKAT: 9c36721fb2fdf6caf3610a7c57760010a2643f145f04bae0501d44b087370eaf
         run: |
           set -euo pipefail
           [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error title=Secret fehlt::Das Repository-Secret ANDROID_KEYSTORE_PASSWORD fehlt (Settings → Secrets and variables → Actions)."; exit 1; }
           # Hier wird nie ein neuer Schlüssel erzeugt: Mit einem anderen ließe sich die installierte App nicht mehr aktualisieren.
+          # Seit 1.3.0 gilt der Schlüssel „O=Hiaselabs“. Der bis 1.2.0 liegt im selben Zweig als release-alt-2026-12.p12.enc.
           git fetch -q --depth=1 origin android-signing || { echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signaturschlüssel fehlt oder ist gerade nicht erreichbar."; exit 1; }
           KS="$RUNNER_TEMP/release.p12"; trap 'rm -f "$KS" "$KS.enc"' EXIT
           git show FETCH_HEAD:release.p12.enc > "$KS.enc"
@@ -266,8 +255,14 @@ jobs:
 
             Ohne Installation: **[im Browser starten](https://hiaselabs.github.io/familien-formularhelfer/app/)** · erst mal schauen: **[mit Beispieldaten ausprobieren](https://hiaselabs.github.io/familien-formularhelfer/app/?demo)**
 
-            **Android, Version 1.1.1 oder älter?** Die App hat eine neue Kennung und wird als neue App daneben installiert. In der alten App unter „Sichern“ eine Sicherung speichern, in der neuen unter „Sichern“ einlesen, prüfen, erst danach die alte löschen. Hilfe dabei zeigt auch die [letzte Fassung der alten App](https://github.com/${{ github.repository }}/releases/download/v1.2.0/Familien-Formularhelfer-alte-App.apk). Am PC und im Browser ändert sich nichts.
+            **⚠️ Android: Diese Version lässt sich nicht über eine ältere installieren.** Die App hat einen neuen Schlüssel, der auf Hiaselabs lautet. Bitte in dieser Reihenfolge:
 
-            Schlüssel der Android-Apps (SHA-256): 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc
+            1. In der App, die du schon hast, unter „Sichern“ eine Sicherung speichern, zum Beispiel in „Downloads“.
+            2. Erst wenn die Datei da ist: alte App deinstallieren. **Dabei löscht Android ihre Daten, ohne Sicherung sind sie weg.**
+            3. Neue App installieren und unter „Sichern“ die Datei einlesen.
+
+            Das ist einmalig, spätere Versionen aktualisieren wieder ganz normal. Am PC, am Mac und im Browser ändert sich nichts.
+
+            Schlüssel der Android-App ab 1.3.0 (SHA-256): 9c36721fb2fdf6caf3610a7c57760010a2643f145f04bae0501d44b087370eaf
 
             Alle Daten bleiben auf deinem Gerät. Die Apps sind nicht über App-Stores verteilt, deshalb warnt dein Gerät beim ersten Öffnen. Prüfsummen: `SHA256SUMS.txt`, Herkunft prüfen: `gh attestation verify <Datei> -R Hiaselabs/familien-formularhelfer`.
