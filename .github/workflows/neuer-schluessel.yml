@@ -1,0 +1,50 @@
+# Einmaliger Lauf (30.12.2026, von Matthias ausdrücklich freigegeben): neuer Signaturschlüssel für die Android-App,
+# Inhaber „O=Hiaselabs“. Verschlüsselt mit dem vorhandenen Secret, der alte Schlüssel bleibt im Zweig android-signing.
+name: Neuer Signaturschlüssel (einmalig)
+on:
+  push:
+    branches: ['neuer-schluessel']
+permissions:
+  contents: write
+jobs:
+  schluessel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: android-signing
+      - name: Erzeugen, verschlüsseln, prüfen, ablegen
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ALT=release-alt-2026-12.p12.enc
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error::Secret fehlt"; exit 1; }
+          [ ! -e "$ALT" ] || { echo "Schon erledigt, es wird kein weiterer Schlüssel erzeugt."; exit 0; }
+          T=$(mktemp -d "$RUNNER_TEMP/ks.XXXX"); trap 'rm -rf "$T"' EXIT
+          ent() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -in "$1" -out "$2" -pass env:ANDROID_KEYSTORE_PASSWORD; }
+          druck() { keytool -exportcert -keystore "$1" -storetype PKCS12 -storepass:env ANDROID_KEYSTORE_PASSWORD -alias formularhelfer | sha256sum | cut -c1-64; }
+          # Passt das Secret zum alten Schlüssel? Sonst wäre später keiner von beiden zu öffnen.
+          ent release.p12.enc "$T/alt.p12"
+          [ "$(druck "$T/alt.p12")" = 658751ae8a5ad86cbdfc1e385a43013255f50633f7d1454a7d0b51c1fece24fc ] || { echo "::error::Alter Schlüssel passt nicht"; exit 1; }
+          keytool -genkeypair -keystore "$T/neu.p12" -storetype PKCS12 -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD \
+            -alias formularhelfer -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 18250 -dname "CN=Familien-Formularhelfer, O=Hiaselabs, C=DE"
+          git mv release.p12.enc "$ALT"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 1000000 -salt -in "$T/neu.p12" -out release.p12.enc -pass env:ANDROID_KEYSTORE_PASSWORD
+          ent release.p12.enc "$T/probe.p12"
+          cmp "$T/neu.p12" "$T/probe.p12"
+          D=$(druck "$T/probe.p12")
+          keytool -list -v -keystore "$T/probe.p12" -storetype PKCS12 -storepass:env ANDROID_KEYSTORE_PASSWORD | grep -E "Owner|Eigent|until|key algorithm|PrivateKey"
+          cat > README.md <<T
+          Verschlüsselte Android-Signaturschlüssel (AES-256, Passwort nur im Repository-Secret). Nichts davon löschen.
+
+          - \`release.p12.enc\`: aktueller Schlüssel seit 1.3.0, Inhaber O=Hiaselabs, SHA-256 $D
+          - \`$ALT\`: Schlüssel bis Version 1.2.0, nur noch zur Sicherheit aufgehoben
+          T
+          sed -i 's/^          //' README.md
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Neuer Signaturschlüssel (O=Hiaselabs), alter Schlüssel bleibt aufgehoben"
+          git push origin HEAD:android-signing
+          echo "FINGERABDRUCK $D"
